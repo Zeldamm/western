@@ -21,6 +21,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .h1 .l,.h1 .r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #st{display:flex;flex-wrap:wrap;gap:2px 12px;padding:3px 8px;font-size:12px;color:var(--mute)}
 #st b{color:var(--ink);font-size:13px}
+.music-status{display:inline-flex;align-items:center;gap:5px;margin-left:auto;pointer-events:auto}.music-status button{min-height:26px;padding:1px 7px;font-size:12px}.music-status label{display:inline-flex;align-items:center;gap:3px}.music-status input{width:66px;height:16px;accent-color:var(--accent)}
+@media(max-width:520px){.music-status{margin-left:0}.music-status input{width:48px}}
 #date{font:16px Rye,Georgia,serif;color:var(--accent)}
 .badge{color:var(--mute);font-size:13px}
 #cash{font-size:18px}
@@ -68,7 +70,7 @@ small{display:block;color:var(--mute)}
  <div id="hud">
   <div class="h1 glass"><span class="l"><span id="date"></span><span class="badge" id="version">v0.3</span><span class="badge" id="wxb"></span></span>
    <span class="r"><b id="cash"></b><span id="spd"><button data-s="0">II</button><button data-s="1" class="on">▶</button><button data-s="3">▶▶</button></span><button id="bZm">−</button><button id="bZp">+</button><button id="bHelp">?</button></span></div>
-  <div id="st" class="glass"><span>Seno <b id="sHay"></b></span><span>Dřevo <b id="sWood"></b></span><span>Prkna <b id="sPl"></b></span><span>Dobytek <b id="sCow"></b></span><span>Dluh <b id="sDebt"></b></span><span>Péče <b id="sCare"></b></span><span>Pastva <b id="sPas"></b></span><span>Seno stačí <b id="sHd"></b></span><span>Soupeř <b id="sRv"></b></span></div>
+  <div id="st" class="glass"><span>Seno <b id="sHay"></b></span><span>Dřevo <b id="sWood"></b></span><span>Prkna <b id="sPl"></b></span><span>Dobytek <b id="sCow"></b></span><span>Dluh <b id="sDebt"></b></span><span>Péče <b id="sCare"></b></span><span>Pastva <b id="sPas"></b></span><span>Seno stačí <b id="sHd"></b></span><span>Soupeř <b id="sRv"></b></span><span class="music-status"><button id="bMusic" type="button">♫ Zapnout hudbu</button><label>♫ <input id="musicVol" aria-label="Hlasitost hudby" type="range" min="0" max="100" value="35"></label></span></div>
  </div>
  <div id="cfm" class="glass"><span id="cfT"></span><span class="cfb"><button id="cfOk">Postavit</button><button id="cfRot">Otočit</button><button id="cfNo">Zrušit</button></span></div>
  <div id="selb" class="glass"><span id="slT"></span><span class="cfb"><button id="slUp">Vylepšit</button><button id="slNo">Zavřít</button></span></div>
@@ -84,7 +86,7 @@ small{display:block;color:var(--mute)}
   <div class="pg" id="t_goal"><div id="goals"></div></div>
   <div class="pg" id="t_menu"><div class="row"><button id="bSave">Uložit hru</button><button id="bLoad">Načíst ruční uložení</button><button id="bLoadA">Načíst automatické</button></div><small id="svI"></small>
    <div class="row"><button id="bHeat"></button><button id="bFull">Celá obrazovka</button><button id="bNew">Nová hra</button></div>
-   <div class="row"><button id="bMusic">♫ Zapnout hudbu</button><label style="display:flex;align-items:center;gap:6px;flex:1 1 130px">Hlasitost <input id="musicVol" type="range" min="0" max="100" value="35" style="width:100%"></label></div>
+   
    <div class="row"><button id="tk7">+1 týden</button><button id="tk30">+1 měsíc</button><button id="tk90">+3 měsíce</button><button id="tkg">Dar: $500 a materiál</button></div>
    <small>Hra se ukládá sama každý herní den. Uložení je jen v tomto prohlížeči.</small><small>Zvuk krávy: Alexander, Orange Free Sounds (CC BY 4.0).</small></div>
  </div>
@@ -543,6 +545,11 @@ function initUi(){cfBind();selBind();[['t_ppl','Lidé'],['t_bld','Stavby'],['t_s
  $('bNew').onclick=()=>{ovShow(diffBtns('Nová hra (neuložený postup se ztratí)')+contBtns()+'<button id="cn">Zpět</button>');$('cn').onclick=()=>{$('ov').className='h'}};
  $('bFull').onclick=()=>{try{const d=document.documentElement,r=document.fullscreenElement?document.exitFullscreen():d.requestFullscreen();if(r&&r.catch)r.catch(()=>msg('Celou obrazovku toto zařízení nepovolilo.'))}catch(e){msg('Celou obrazovku toto zařízení nepovolilo.')}};
  $('bMusic').onclick=()=>setMusic(!musicOn);$('musicVol').oninput=()=>{if(musicMaster)musicMaster.gain.setTargetAtTime(Number($('musicVol').value)/100,musicCtx.currentTime,.04)};
+ // Automatický pokus o spuštění; Safari zvuk odemkne při první interakci uživatele.
+ $('bMusic').textContent=musicOn?'♫ Vypnout hudbu':'♫ Zapnout hudbu';
+ const unlockAudio=()=>{if(musicOn&&musicCtx&&musicCtx.state==='suspended')musicCtx.resume().catch(()=>{});};
+ document.addEventListener('pointerdown',unlockAudio);document.addEventListener('keydown',unlockAudio);
+ setMusic(true);
  setInterval(()=>{if(tab==='t_menu')$('svI').textContent=svInfo()},1000)}
 
 // Adaptivní filmová westernová hudba – originální procedurální motivy přes Web Audio.
