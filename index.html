@@ -544,7 +544,7 @@ function initUi(){cfBind();selBind();[['t_ppl','Lidé'],['t_bld','Stavby'],['t_s
  $('bLoadA').onclick=()=>{if(!loadG(AK))msg('Automatické uložení nenalezeno.')};
  $('bNew').onclick=()=>{ovShow(diffBtns('Nová hra (neuložený postup se ztratí)')+contBtns()+'<button id="cn">Zpět</button>');$('cn').onclick=()=>{$('ov').className='h'}};
  $('bFull').onclick=()=>{try{const d=document.documentElement,r=document.fullscreenElement?document.exitFullscreen():d.requestFullscreen();if(r&&r.catch)r.catch(()=>msg('Celou obrazovku toto zařízení nepovolilo.'))}catch(e){msg('Celou obrazovku toto zařízení nepovolilo.')}};
- $('bMusic').onclick=()=>setMusic(!musicOn);$('musicVol').oninput=()=>{if(musicMaster)musicMaster.gain.setTargetAtTime(Number($('musicVol').value)/100,musicCtx.currentTime,.04)};
+ $('bMusic').onclick=()=>setMusic(!musicOn);$('musicVol').oninput=()=>{if(musicMaster)musicMaster.gain.setTargetAtTime(Number($('musicVol').value)/100*.85,musicCtx.currentTime,.04)};
  // Automatický pokus o spuštění; Safari zvuk odemkne při první interakci uživatele.
  $('bMusic').textContent=musicOn?'♫ Vypnout hudbu':'♫ Zapnout hudbu';
  const unlockAudio=()=>{if(musicOn&&musicCtx&&musicCtx.state==='suspended')musicCtx.resume().catch(()=>{});};
@@ -553,7 +553,7 @@ function initUi(){cfBind();selBind();[['t_ppl','Lidé'],['t_bld','Stavby'],['t_s
  setInterval(()=>{if(tab==='t_menu')$('svI').textContent=svInfo()},1000)}
 
 // Adaptivní filmová westernová hudba – originální procedurální motivy přes Web Audio.
-let musicCtx=null,musicTimer=null,musicOn=false,musicStep=0,musicNext=0,musicMaster=null,musicMode='day',musicGains={};
+let musicCtx=null,musicTimer=null,musicOn=false,musicStep=0,musicNext=0,musicMaster=null,sfxBus=null,musicMode='day',musicGains={};
 const musicScales={
  day:[57,60,64,67,69,72,69,67,64,67,69,72,76,72,69,67],
  night:[57,60,64,67,64,60,57,55,60,64,67,72,67,64,60,55],
@@ -566,7 +566,7 @@ function sfxTone(freq,dur,wave,level,slide=0){
  const t=musicCtx.currentTime,o=musicCtx.createOscillator(),g=musicCtx.createGain();
  o.type=wave;o.frequency.setValueAtTime(freq,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide),t+dur);
  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(level,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
- o.connect(g);g.connect(musicMaster);o.start(t);o.stop(t+dur+.025);
+ o.connect(g);g.connect(sfxBus||musicCtx.destination);o.start(t);o.stop(t+dur+.025);
 }
 function sfxNoise(dur,level,filter=1200){
  if(!musicCtx||!sfxReady)return;
@@ -574,14 +574,14 @@ function sfxNoise(dur,level,filter=1200){
  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
  const src=musicCtx.createBufferSource(),f=musicCtx.createBiquadFilter(),g=musicCtx.createGain();
  f.type='lowpass';f.frequency.value=filter;g.gain.setValueAtTime(level,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
- src.buffer=b;src.connect(f);f.connect(g);g.connect(musicMaster);src.start(t);src.stop(t+dur);
+ src.buffer=b;src.connect(f);f.connect(g);g.connect(sfxBus||musicCtx.destination);src.start(t);src.stop(t+dur);
 }
 function sfxChop(){sfxNoise(.11,.22,1800);sfxTone(105,.09,'triangle',.17,-65);setTimeout(()=>sfxNoise(.07,.1,900),85)}
 function sfxPlace(){sfxTone(115,.16,'triangle',.18,-60);sfxNoise(.09,.08,700)}
 function sfxHammer(){sfxNoise(.075,.13,1900);sfxTone(145,.1,'triangle',.12,-75)}
 function sfxHoof(){sfxNoise(.055,.105,850);sfxTone(105,.065,'triangle',.095,-48)}
-function sfxRain(){sfxNoise(.2,.065,1800);if(Math.random()<.7)sfxNoise(.11,.04,2600)}
-function sfxWind(){sfxNoise(.9,.075,650);sfxTone(78,.8,'sine',.035,-24)}
+function sfxRain(){sfxNoise(.42,.055,2100);sfxNoise(.28,.025,4200);if(Math.random()<.8)sfxNoise(.18,.025,3200)}
+function sfxWind(){sfxNoise(1.05,.05,700);sfxTone(78,.95,'sine',.022,-24)}
 function sfxThunder(){sfxNoise(1.35,.055,260);sfxTone(48,1.1,'sine',.045,-18)}
 function sfxGun(){sfxNoise(.19,.22,2600);sfxTone(115,.16,'square',.16,-70);setTimeout(()=>sfxNoise(.12,.07,850),95)}
 function sfxHorse(){sfxTone(520,.22,'sawtooth',.0245,360);setTimeout(()=>sfxTone(760,.3,'sawtooth',.021,-420),180);setTimeout(()=>sfxTone(420,.25,'triangle',.0175,-160),390)}
@@ -589,8 +589,8 @@ function sfxAmbient(){
  if(!sfxReady)return;
  if(S.hs.length&&Math.random()<.0012)sfxHorse();
  // Počasí má slyšitelnou, ale stále jemnou 8bitovou zvukovou vrstvu.
- if((S.wx==='rain'||S.wx==='storm')&&Math.random()<(S.wx==='storm'?.9:.72))sfxRain();
- if(S.wx==='blizzard'&&Math.random()<.82)sfxWind();
+ if(S.wx==='rain'||S.wx==='storm')sfxRain();
+ if(S.wx==='blizzard')sfxWind();
  if((S.wx==='cloud'||S.wx==='storm')&&Math.random()<.22)sfxWind();
  if(S.wx==='storm'&&Math.random()<.012)sfxThunder();
  if(S.wx==='clear'&&Math.random()<.012)sfxWind();
@@ -644,11 +644,11 @@ function setMusic(on){
   try{
    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
    if(!musicCtx){
-    musicCtx=new AC();musicMaster=musicCtx.createGain();musicMaster.gain.value=(Number($('musicVol').value)||35)/100;musicMaster.connect(musicCtx.destination);
+    musicCtx=new AC();musicMaster=musicCtx.createGain();musicMaster.gain.value=((Number($('musicVol').value)||35)/100)*.85;musicMaster.connect(musicCtx.destination);sfxBus=musicCtx.createGain();sfxBus.gain.value=1;sfxBus.connect(musicCtx.destination);
     ['day','night','raid'].forEach(k=>{const g=musicCtx.createGain();g.gain.value=k==='day'?1:0;g.connect(musicMaster);musicGains[k]=g});
    }
    musicCtx.resume();sfxReady=true;musicOn=true;musicMode=currentMusicMode();musicNext=musicCtx.currentTime+.08;musicStep=0;
-   if(!musicTimer)musicTimer=setInterval(musicTick,70);if(!sfxAmbientTimer)sfxAmbientTimer=setInterval(sfxAmbient,550);
+   if(!musicTimer)musicTimer=setInterval(musicTick,70);if(!sfxAmbientTimer)sfxAmbientTimer=setInterval(sfxAmbient,350);
    $('bMusic').textContent='♫ Vypnout hudbu';msg('Hraje adaptivní westernový soundtrack.');
   }catch(e){msg('Zvuk se nepodařilo spustit v tomto prohlížeči.')}
  }else{musicOn=false;$('bMusic').textContent='♫ Zapnout hudbu';}
