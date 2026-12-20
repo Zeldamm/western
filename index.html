@@ -208,7 +208,7 @@ function crossD(b,px,py,w,h,p){if(p<=.001){ctx.setLineDash([6,4]);ctx.strokeStyl
  else{ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(px+4,py+7,w,h);ctx.fillStyle='#9a7a4a';ctx.fillRect(px,py,w*p,h);ctx.strokeStyle='rgba(0,0,0,.3)';ctx.lineWidth=1;for(let x=px+8;x<px+w*p;x+=8){ctx.beginPath();ctx.moveTo(x,py);ctx.lineTo(x,py+h);ctx.stroke()}ctx.strokeStyle='#5a3d22';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(px,py+2);ctx.lineTo(px+w*p,py+2);ctx.moveTo(px,py+h-2);ctx.lineTo(px+w*p,py+h-2);ctx.stroke()}
  if(!b.done)matTxt(b,px,py)}
 const nearBd=p=>S.bd.filter(b=>b.hp>0&&!b.gone&&b.x<MW*T-6).sort((a,c)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(c.x-p.x,c.y-p.y))[0];
-function shoot(a,b,ph){S.fx.push({x1:a.x,y1:a.y,x2:b.x,y2:b.y,l:7});if(Math.random()<ph){b.hp=(b.hp===undefined?3:b.hp)-1;S.fx.push({x1:b.x,y1:b.y,x2:b.x,y2:b.y,l:12,h:1});
+function shoot(a,b,ph){sfxGun();S.fx.push({x1:a.x,y1:a.y,x2:b.x,y2:b.y,l:7});if(Math.random()<ph){b.hp=(b.hp===undefined?3:b.hp)-1;S.fx.push({x1:b.x,y1:b.y,x2:b.x,y2:b.y,l:12,h:1});
  if(b.w){if(b.hp<=0){b.td=0;S.cash+=5;S.hide+=1;S.wk=(S.wk||0)+1;msg('Vlk zastřelen. Odměna $5 a kůže.')}}else if(b.isb){if(b.hp<=0){b.td=0;S.cash+=25;S.bk=(S.bk||0)+1;if(b.du)S.du.p=Math.max(0,S.du.p-5);msg(b.du?`Duttonův bandita zastřelen. Odměna $25, jeho vliv klesá.`:'Bandita zastřelen. Odměna $25.')}}
  else if(b.hp<=0){b.hurt=S.day+3;b.hp=3;msg(`${b.name} je raněný a odpočívá ve voze.`)}}}
 function spawnWolves(){const n=2+Math.floor(Math.random()*(season()==='zima'?4:2)),side=Math.floor(Math.random()*3);for(let i=0;i<n;i++){let x,y;if(side===0){x=3*T+Math.random()*16*T;y=-10}else if(side===1){x=3*T+Math.random()*16*T;y=MH*T+10}else{x=-10;y=2*T+Math.random()*7*T}S.bd.push({w:true,ft:'w',x:x+i*12,y:y+i*8,a:0,hp:1,cd:0,kills:0,cow:null,eat:0})}msg('V noci se ozývá vytí. Vlčí smečka se blíží ke stádu!')}
@@ -555,7 +555,7 @@ function initUi(){cfBind();selBind();[['t_ppl','Lidé'],['t_bld','Stavby'],['t_s
 // Adaptivní filmová westernová hudba – originální procedurální motivy přes Web Audio.
 let musicCtx=null,musicTimer=null,musicOn=false,musicStep=0,musicNext=0,musicMaster=null,musicMode='day',musicGains={};
 const musicScales={
- day:[57,60,64,67,69,67,64,60,57,60,64,67,72,69,67,64],
+ day:[57,60,64,67,69,72,69,67,64,67,69,72,76,72,69,67],
  night:[57,60,64,67,64,60,57,55,60,64,67,72,67,64,60,55],
  raid:[69,70,76,79,76,70,69,64,67,68,74,79,74,68,67,62]
 };
@@ -580,19 +580,18 @@ function sfxChop(){sfxNoise(.11,.22,1800);sfxTone(105,.09,'triangle',.17,-65);se
 function sfxPlace(){sfxTone(115,.16,'triangle',.18,-60);sfxNoise(.09,.08,700)}
 function sfxHammer(){sfxNoise(.075,.13,1900);sfxTone(145,.1,'triangle',.12,-75)}
 function sfxHoof(){sfxNoise(.055,.105,850);sfxTone(105,.065,'triangle',.095,-48)}
-function sfxRain(){sfxNoise(.12,.025,1500);if(Math.random()<.45)sfxNoise(.07,.018,2300)}
-function sfxWind(){sfxNoise(.62,.025,520);sfxTone(78,.55,'sine',.012,-24)}
+function sfxRain(){sfxNoise(.2,.065,1800);if(Math.random()<.7)sfxNoise(.11,.04,2600)}
+function sfxWind(){sfxNoise(.9,.075,650);sfxTone(78,.8,'sine',.035,-24)}
 function sfxThunder(){sfxNoise(1.35,.055,260);sfxTone(48,1.1,'sine',.045,-18)}
-const cowAudio=new Audio('https://www.orangefreesounds.com/wp-content/uploads/2014/08/Cow-moo.mp3');cowAudio.preload='none';cowAudio.volume=.32;
-function sfxCow(){if(!sfxReady)return;try{cowAudio.currentTime=0;const p=cowAudio.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
-function sfxHorse(){sfxTone(520,.22,'sawtooth',.035,360);setTimeout(()=>sfxTone(760,.3,'sawtooth',.03,-420),180);setTimeout(()=>sfxTone(420,.25,'triangle',.025,-160),390)}
+function sfxGun(){sfxNoise(.19,.22,2600);sfxTone(115,.16,'square',.16,-70);setTimeout(()=>sfxNoise(.12,.07,850),95)}
+function sfxHorse(){sfxTone(520,.22,'sawtooth',.0245,360);setTimeout(()=>sfxTone(760,.3,'sawtooth',.021,-420),180);setTimeout(()=>sfxTone(420,.25,'triangle',.0175,-160),390)}
 function sfxAmbient(){
  if(!sfxReady)return;
- if(S.cw.length&&Math.random()<.012)sfxCow();
  if(S.hs.length&&Math.random()<.0012)sfxHorse();
- // Počasí má jemné retro/8bitové zvukové vrstvy, které nepřebíjejí hudbu.
- if((S.wx==='rain'||S.wx==='storm')&&Math.random()<(S.wx==='storm'?.34:.2))sfxRain();
- if((S.wx==='cloud'||S.wx==='rain'||S.wx==='storm'||S.wx==='blizzard')&&Math.random()<(S.wx==='storm'?.24:S.wx==='blizzard'?.28:.12))sfxWind();
+ // Počasí má slyšitelnou, ale stále jemnou 8bitovou zvukovou vrstvu.
+ if((S.wx==='rain'||S.wx==='storm')&&Math.random()<(S.wx==='storm'?.9:.72))sfxRain();
+ if(S.wx==='blizzard'&&Math.random()<.82)sfxWind();
+ if((S.wx==='cloud'||S.wx==='storm')&&Math.random()<.22)sfxWind();
  if(S.wx==='storm'&&Math.random()<.012)sfxThunder();
  if(S.wx==='clear'&&Math.random()<.012)sfxWind();
 }
@@ -623,14 +622,15 @@ function musicTick(){
  if(mode!==musicMode){musicMode=mode;musicStep=0}
  const now=musicCtx.currentTime;
  Object.keys(musicGains).forEach(k=>musicGains[k].gain.setTargetAtTime(k===mode?1:0,now,1.8));
- const tempo=mode==='raid'?.27:mode==='night'?.82:.48;
+ const tempo=mode==='raid'?.27:mode==='night'?.82:.42;
  while(musicNext<now+.22){
   const step=musicStep%16,bar=Math.floor(musicStep/16)%4,when=musicNext,scale=musicScales[mode];
   const note=scale[step];
   if(mode==='day'||mode==='night'){
    const chords=mode==='day'?[[45,52,57,61],[43,50,55,59],[40,47,52,56],[43,50,55,59]]:[[45,52,57],[43,50,55],[40,47,52],[43,50,55]],ch=chords[bar];
-   if(step%4===0){ch.forEach((v,i)=>musicTone(v,when,3.2,'triangle',mode==='day'?.044-i*.005:.045-i*.006,mode,i*3));musicTone(note,when,1.5,'sine',mode==='day'?.052:.055,mode)}
-   if(step%8===4)musicTone(note+(mode==='day'?12:12),when,1.1,'triangle',mode==='day'?.038:.035,mode);
+   if(step%4===0){ch.forEach((v,i)=>musicTone(v,when,3.2,'triangle',mode==='day'?.044-i*.005:.045-i*.006,mode,i*3));musicTone(note,when,1.5,'square',mode==='day'?.045:.055,mode)}
+   if(mode==='day'&&step%2===1)musicTone(note+12,when,.24,'square',.027,mode);
+   if(step%8===4)musicTone(note+12,when,1.1,mode==='day'?'square':'triangle',mode==='day'?.032:.035,mode);
   }else{
    if(step%2===0){musicTone(note,when,.24,'sawtooth',.075,mode);musicTone(note+12,when,.19,'triangle',.025,mode)}
    if(step%4===0){const roots=[45,46,41,43],root=roots[bar];musicTone(root,when,.48,'sawtooth',.13,mode);musicNoise(when,.12,.045,mode)}
@@ -648,7 +648,7 @@ function setMusic(on){
     ['day','night','raid'].forEach(k=>{const g=musicCtx.createGain();g.gain.value=k==='day'?1:0;g.connect(musicMaster);musicGains[k]=g});
    }
    musicCtx.resume();sfxReady=true;musicOn=true;musicMode=currentMusicMode();musicNext=musicCtx.currentTime+.08;musicStep=0;
-   if(!musicTimer)musicTimer=setInterval(musicTick,70);if(!sfxAmbientTimer)sfxAmbientTimer=setInterval(sfxAmbient,1000);
+   if(!musicTimer)musicTimer=setInterval(musicTick,70);if(!sfxAmbientTimer)sfxAmbientTimer=setInterval(sfxAmbient,550);
    $('bMusic').textContent='♫ Vypnout hudbu';msg('Hraje adaptivní westernový soundtrack.');
   }catch(e){msg('Zvuk se nepodařilo spustit v tomto prohlížeči.')}
  }else{musicOn=false;$('bMusic').textContent='♫ Zapnout hudbu';}
