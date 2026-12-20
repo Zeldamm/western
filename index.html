@@ -84,6 +84,7 @@ small{display:block;color:var(--mute)}
   <div class="pg" id="t_goal"><div id="goals"></div></div>
   <div class="pg" id="t_menu"><div class="row"><button id="bSave">Uložit hru</button><button id="bLoad">Načíst ruční uložení</button><button id="bLoadA">Načíst automatické</button></div><small id="svI"></small>
    <div class="row"><button id="bHeat"></button><button id="bFull">Celá obrazovka</button><button id="bNew">Nová hra</button></div>
+   <div class="row"><button id="bMusic">♫ Zapnout hudbu</button><label style="display:flex;align-items:center;gap:6px;flex:1 1 130px">Hlasitost <input id="musicVol" type="range" min="0" max="100" value="35" style="width:100%"></label></div>
    <div class="row"><button id="tk7">+1 týden</button><button id="tk30">+1 měsíc</button><button id="tk90">+3 měsíce</button><button id="tkg">Dar: $500 a materiál</button></div>
    <small>Hra se ukládá sama každý herní den. Uložení je jen v tomto prohlížeči.</small></div>
  </div>
@@ -541,7 +542,52 @@ function initUi(){cfBind();selBind();[['t_ppl','Lidé'],['t_bld','Stavby'],['t_s
  $('bLoadA').onclick=()=>{if(!loadG(AK))msg('Automatické uložení nenalezeno.')};
  $('bNew').onclick=()=>{ovShow(diffBtns('Nová hra (neuložený postup se ztratí)')+contBtns()+'<button id="cn">Zpět</button>');$('cn').onclick=()=>{$('ov').className='h'}};
  $('bFull').onclick=()=>{try{const d=document.documentElement,r=document.fullscreenElement?document.exitFullscreen():d.requestFullscreen();if(r&&r.catch)r.catch(()=>msg('Celou obrazovku toto zařízení nepovolilo.'))}catch(e){msg('Celou obrazovku toto zařízení nepovolilo.')}};
+ $('bMusic').onclick=()=>setMusic(!musicOn);$('musicVol').oninput=()=>{if(musicMaster)musicMaster.gain.setTargetAtTime(Number($('musicVol').value)/100,musicCtx.currentTime,.04)};
  setInterval(()=>{if(tab==='t_menu')$('svI').textContent=svInfo()},1000)}
+
+// Procedurální 8bitová westernová hudba (bez externích souborů).
+let musicCtx=null,musicTimer=null,musicOn=false,musicStep=0,musicNext=0,musicMaster=null;
+const westernTune=[ // A moll pentatonika, krátký motiv s westernovým feelingem
+ [69,0],[72,0],[76,0],[79,0],[76,0],[72,0],[69,0],[64,0],
+ [67,0],[71,0],[74,0],[79,0],[74,0],[71,0],[67,0],[62,0],
+ [69,0],[72,0],[76,0],[81,0],[79,0],[76,0],[72,0],[69,0],
+ [67,0],[71,0],[74,0],[79,0],[76,0],[74,0],[71,0],[67,0]
+];
+function musicNote(freq,when,duration,wave,gain){
+ if(!musicCtx||!musicMaster)return;
+ const o=musicCtx.createOscillator(),g=musicCtx.createGain();
+ o.type=wave;o.frequency.setValueAtTime(freq,when);
+ g.gain.setValueAtTime(.0001,when);g.gain.linearRampToValueAtTime(gain,when+.012);
+ g.gain.exponentialRampToValueAtTime(.0001,when+duration);
+ o.connect(g);g.connect(musicMaster);o.start(when);o.stop(when+duration+.025);
+}
+function musicTick(){
+ if(!musicOn||!musicCtx)return;
+ const tempo=.205;
+ while(musicNext<musicCtx.currentTime+.18){
+  const n=musicStep%westernTune.length,bar=Math.floor(musicStep/8)%4;
+  const midi=westernTune[n][0],when=musicNext;
+  musicNote(440*Math.pow(2,(midi-69)/12),when,tempo*.82,'square',.12);
+  if(musicStep%4===0){
+   const roots=[45,43,40,43],root=roots[bar];
+   musicNote(440*Math.pow(2,(root-69)/12),when,tempo*2.9,'triangle',.17);
+   musicNote(440*Math.pow(2,(root+7-69)/12),when+tempo,tempo*.7,'square',.045);
+  }
+  musicNext+=tempo;musicStep++;
+ }
+}
+function setMusic(on){
+ if(on){
+  try{
+   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+   if(!musicCtx){musicCtx=new AC();musicMaster=musicCtx.createGain();musicMaster.gain.value=(Number($('musicVol').value)||35)/100;musicMaster.connect(musicCtx.destination)}
+   musicCtx.resume();musicOn=true;musicNext=musicCtx.currentTime+.04;musicStep=0;
+   if(!musicTimer)musicTimer=setInterval(musicTick,55);
+   $('bMusic').textContent='♫ Vypnout hudbu';msg('Na ranči hraje 8bitová westernová melodie.');
+  }catch(e){msg('Zvuk se nepodařilo spustit v tomto prohlížeči.')}
+ }else{musicOn=false;$('bMusic').textContent='♫ Zapnout hudbu';}
+}
+
 let last=performance.now();
 function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;
  if(!S.over&&S.speed){const dtg=dt*S.speed;S.t+=dtg/DS;S.pw.forEach((p,i)=>pawnTick(p,dtg,i));if(S.cw.length){let sx=0,sy=0;S.cw.forEach(c=>{sx+=c.x;sy+=c.y});S.hc={x:sx/S.cw.length,y:sy/S.cw.length}}S.cw.forEach(c=>cowTick(c,dtg));if(S.cw.some(c=>c.dead))S.cw=S.cw.filter(c=>!c.dead);
