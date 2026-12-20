@@ -199,7 +199,7 @@ $('bUnd').onclick=()=>{const du=S.du;if(S.day<du.und)return msg(`Obchodní tah m
 function upsUi(){const el=$('ups');if(!el.children.length)UP.forEach(u=>{const b=document.createElement('button');b.id='u_'+u.k;b.onclick=()=>{if(S.up[u.k]||!u.req()||S.cash<u.cost)return msg(S.up[u.k]?'Už máš.':!u.req()?'Zatím nesplňuješ podmínku.':'Nemáš dost peněz.');S.cash-=u.cost;S.up[u.k]=1;msg(`Vylepšení: ${u.n}.`)};el.appendChild(b)});
  UP.forEach(u=>{const b=$('u_'+u.k);b.innerHTML=`${u.n}<small>${S.up[u.k]?'Máš':'$'+u.cost+', '+(u.req()?u.info:'zamčeno: '+u.lk)}</small>`;b.disabled=!!S.up[u.k]||!u.req()||S.cash<u.cost})}
 function placeFixed(k){const d=BD[k];if(has(k)||S.bl.some(b=>b.k===k&&!b.done))return msg('Už je postaveno nebo se staví.');if(k==='ford'&&has('bridge'))return msg('Už máš most.');if(S.cash<d.cash)return msg('Nemáš dost peněz.');
- const x=RX(12)-1,y=12;S.cash-=d.cash;S.bl.push({k,x,y,w:d.w,h:d.h,prog:0,done:false,np:d.pl||0,nw:d.wd||0,hp:0,hw:0,ip:0,iw:0,sown:false,cr:0});
+ const x=RX(12)-1,y=12;S.cash-=d.cash;S.bl.push({k,x,y,w:d.w,h:d.h,prog:0,done:false,np:d.pl||0,nw:d.wd||0,hp:0,hw:0,ip:0,iw:0,sown:false,cr:0});sfxPlace();
  for(let j=y;j<y+d.h;j++)for(let i=x;i<x+d.w;i++)S.occ[j][i]=9999;S.place=null;S.pp=null;msg(`Plán stavby: ${d.n}. ${DESC[k]}`)}
 function crossD(b,px,py,w,h,p){if(p<=.001){ctx.setLineDash([6,4]);ctx.strokeStyle='#6fb3ff';ctx.lineWidth=2;ctx.strokeRect(px+1,py+1,w-2,h-2);ctx.setLineDash([]);ctx.fillStyle='rgba(111,179,255,.18)';ctx.fillRect(px,py,w,h);matTxt(b,px,py);return}
  if(b.k==='ford'){ctx.fillStyle='rgba(170,200,220,.55)';ctx.fillRect(px,py,w*p,h);for(let i=0;i<14*p;i++){ctx.fillStyle=i%2?'#8d8f92':'#77797c';ctx.beginPath();ctx.arc(px+8+(i*23)%(w-10),py+8+(i*37)%(h-12),5+i%3,0,7);ctx.fill()}}
@@ -355,7 +355,7 @@ function pawnTick(p,dtg,i){const mt=mnt(i);p.ft=mt?'p':'h';p.wt=mt?.0006:.00035;
  if(k.st==='feed'){const n=p.cy?p.cy.n:0,nr=S.cw.filter(c=>c.h>=2&&!c.pen&&Math.hypot(c.x-p.x,c.y-p.y)<120).slice(0,n*6);nr.forEach(c=>{c.h=0});S.hay+=Math.max(0,n-Math.ceil(nr.length*.3));p.cy=null;rel(p);return}
  p.wk+=dtg;
  if(r==='water'){if(p.wk>=3){k.hz.w=0;rel(p)}}else if(r==='build'){const b=k.b;if(b.done){p.tk=null;return}const f=S.wx==='rain'?.6:S.wx==='snow'?.5:1;b.prog=Math.min(1,b.prog+dtg/DS/BD[b.k].days*2*f);p.wk=.01;if(b.prog>=1){b.done=true;if(b.k==='corral'||b.k==='field')for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++){M[y][x]=4;G[y][x]=0}else if(b.k==='ford'||b.k==='bridge')for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)M[y][x]=b.k==='ford'?5:6;msg(`Hotovo: ${BD[b.k].n}.`);p.tk=null}}
- else if(r==='wood'&&p.wk>=2.5){M[k.ty][k.tx]=0;G[k.ty][k.tx]=.35;carry(p,'wood',3)}
+ else if(r==='wood'&&p.wk>=2.5){M[k.ty][k.tx]=0;G[k.ty][k.tx]=.35;sfxChop();carry(p,'wood',3)}
  else if(r==='hay'&&p.wk>=1.8){G[k.ty][k.tx]=Math.max(0,G[k.ty][k.tx]-.5);carry(p,'hay',2)}
  else if(r==='farm'){const b=k.b;if(!b.sown&&p.wk>=3){b.sown=true;b.cr=.01;rel(p)}else if(b.sown&&b.cr>=1&&p.wk>=4){const n=Math.round(b.w*b.h*1.4*(S.up.plow?1.35:1)*(1+UPB()*((b.lv||1)-1)));b.sown=false;b.cr=0;carry(p,'grain',n)}}
  else if(r==='herd'){if(k.st==='brand'){if(p.wk>=3){k.c.br=true;rel(p)}}else if(!k.c.dv&&p.wk>=4)rel(p)}}
@@ -385,7 +385,7 @@ function ppos(){const k=S.place;return BD[k].fixed?S.pp:anchor(k,S.pp[0],S.pp[1]
 function place(tx,ty){const k=S.place;if(!k)return;const b0=BD[k],d=dim(k),[x,y]=anchor(k,tx,ty);
  if(!ok(k,x,y))return msg('Tady se stavět nedá. Stavět jde jen na volné půdě na západním břehu řeky.');
  if(S.cash<b0.cash)return msg('Nemáš dost peněz.');
- S.cash-=b0.cash;S.bl.push({k,x,y,w:d.w,h:d.h,prog:0,done:false,np:b0.pl||0,nw:b0.wd||0,hp:0,hw:0,ip:0,iw:0,sown:false,cr:0});
+ S.cash-=b0.cash;S.bl.push({k,x,y,w:d.w,h:d.h,prog:0,done:false,np:b0.pl||0,nw:b0.wd||0,hp:0,hw:0,ip:0,iw:0,sown:false,cr:0});sfxPlace();
  for(let j=y;j<y+d.h;j++)for(let i=x;i<x+d.w;i++)S.occ[j][i]=S.bl.length-1;
  S.place=null;S.pp=null;S.rot=false;msg(`Plán stavby: ${b0.n}. Lidé nejdřív dovezou materiál ze skladu.`)}
 function cfUi(){const el=$('cfm');if(!S.place){el.style.display='none';return}const k=S.place,b=BD[k];el.style.display='flex';let v=false;if(S.pp){const[x,y]=ppos();v=okp(k,x,y)}
@@ -552,6 +552,34 @@ const musicScales={
  night:[57,60,64,67,64,60,57,55,60,64,67,72,67,64,60,55],
  raid:[69,70,76,79,76,70,69,64,67,68,74,79,74,68,67,62]
 };
+// Krátké zvuky ranče – generované přímo v AudioContextu, bez externích souborů.
+let sfxReady=false,sfxAmbientTimer=null;
+function sfxTone(freq,dur,wave,level,slide=0){
+ if(!musicCtx||!sfxReady)return;
+ const t=musicCtx.currentTime,o=musicCtx.createOscillator(),g=musicCtx.createGain();
+ o.type=wave;o.frequency.setValueAtTime(freq,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide),t+dur);
+ g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(level,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ o.connect(g);g.connect(musicMaster);o.start(t);o.stop(t+dur+.025);
+}
+function sfxNoise(dur,level,filter=1200){
+ if(!musicCtx||!sfxReady)return;
+ const t=musicCtx.currentTime,n=Math.floor(musicCtx.sampleRate*dur),b=musicCtx.createBuffer(1,n,musicCtx.sampleRate),d=b.getChannelData(0);
+ for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+ const src=musicCtx.createBufferSource(),f=musicCtx.createBiquadFilter(),g=musicCtx.createGain();
+ f.type='lowpass';f.frequency.value=filter;g.gain.setValueAtTime(level,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ src.buffer=b;src.connect(f);f.connect(g);g.connect(musicMaster);src.start(t);src.stop(t+dur);
+}
+function sfxChop(){sfxNoise(.11,.22,1800);sfxTone(105,.09,'triangle',.17,-65);setTimeout(()=>sfxNoise(.07,.1,900),85)}
+function sfxPlace(){sfxTone(115,.16,'triangle',.18,-60);sfxNoise(.09,.08,700)}
+function sfxHammer(){sfxNoise(.055,.085,2400);sfxTone(175,.08,'triangle',.075,-90)}
+function sfxCow(){sfxTone(105,.48,'sawtooth',.055,-35);setTimeout(()=>sfxTone(82,.55,'sawtooth',.045,-28),180)}
+function sfxHorse(){sfxTone(520,.22,'sawtooth',.035,360);setTimeout(()=>sfxTone(760,.3,'sawtooth',.03,-420),180);setTimeout(()=>sfxTone(420,.25,'triangle',.025,-160),390)}
+function sfxAmbient(){
+ if(!sfxReady||!musicOn)return;
+ if(S.cw.length&&Math.random()<.0035)sfxCow();
+ if(S.hs.length&&Math.random()<.0012)sfxHorse();
+ if(S.bl.some(b=>!b.done&&b.prog>0)&&Math.random()<.075)sfxHammer();
+}
 function musicTone(midi,when,duration,wave,level,mode,detune=0){
  if(!musicCtx||!musicGains[mode])return;
  const o=musicCtx.createOscillator(),g=musicCtx.createGain();
@@ -607,8 +635,8 @@ function setMusic(on){
     musicCtx=new AC();musicMaster=musicCtx.createGain();musicMaster.gain.value=(Number($('musicVol').value)||35)/100;musicMaster.connect(musicCtx.destination);
     ['day','night','raid'].forEach(k=>{const g=musicCtx.createGain();g.gain.value=k==='day'?1:0;g.connect(musicMaster);musicGains[k]=g});
    }
-   musicCtx.resume();musicOn=true;musicMode=currentMusicMode();musicNext=musicCtx.currentTime+.08;musicStep=0;
-   if(!musicTimer)musicTimer=setInterval(musicTick,70);
+   musicCtx.resume();sfxReady=true;musicOn=true;musicMode=currentMusicMode();musicNext=musicCtx.currentTime+.08;musicStep=0;
+   if(!musicTimer)musicTimer=setInterval(musicTick,70);if(!sfxAmbientTimer)sfxAmbientTimer=setInterval(sfxAmbient,1000);
    $('bMusic').textContent='♫ Vypnout hudbu';msg('Hraje adaptivní westernový soundtrack.');
   }catch(e){msg('Zvuk se nepodařilo spustit v tomto prohlížeči.')}
  }else{musicOn=false;$('bMusic').textContent='♫ Zapnout hudbu';}
