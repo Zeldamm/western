@@ -317,7 +317,7 @@ function ovShow(h){$('ovb').innerHTML=h;$('ov').className='';$('ovb').querySelec
 function diffBtns(t){return `<small>${t}. Vyber obtížnost:</small>`+Object.entries(DIFF).map(([k,d])=>`<button data-k="${k}">${d.n}<small>$${d.cash}, dluh $${d.debt}, ${d.cows} krav, lidí: ${d.pawns}</small></button>`).join('')}
 function setSpeed(v){S.speed=v;document.querySelectorAll('#spd button').forEach(b=>b.classList.toggle('on',+b.dataset.s===v))}
 document.querySelectorAll('#spd button').forEach(b=>b.onclick=()=>{if(!S.over)setSpeed(+b.dataset.s)});
-const step=(o,x,y,s)=>{const dx=x-o.x,dy=y-o.y,d=Math.hypot(dx,dy);if(d>.5){const m=Math.min(d,s),k=m/d;o.x+=dx*k;o.y+=dy*k;o.a=Math.atan2(dy,dx);if(o.ft){foot(o,m);if(o.wt){const tx=clamp(Math.floor(o.x/T),0,MW-1),ty=clamp(Math.floor(o.y/T),0,MH-1);S.wr[ty][tx]=Math.min(1,S.wr[ty][tx]+o.wt*m)}}}return d};
+const step=(o,x,y,s)=>{const dx=x-o.x,dy=y-o.y,d=Math.hypot(dx,dy);if(d>.5){const m=Math.min(d,s),k=m/d;o.x+=dx*k;o.y+=dy*k;o.a=Math.atan2(dy,dx);if(o.ft){if(o.ft==='p'){o.hf=(o.hf||0)+m;if(o.hf>=31){o.hf=0;sfxHoof()}}foot(o,m);if(o.wt){const tx=clamp(Math.floor(o.x/T),0,MW-1),ty=clamp(Math.floor(o.y/T),0,MH-1);S.wr[ty][tx]=Math.min(1,S.wr[ty][tx]+o.wt*m)}}}return d};
 function rel(p){if(p.tk&&p.tk.st==='feed'&&p.cy){S.hay+=p.cy.n;p.cy=null}if(p.tk&&p.tk.tx!==undefined)delete S.rs[p.tk.ty*MW+p.tk.tx];p.tk=null;p.wk=0}
 function carry(p,k,n){rel(p);p.cy={k,n};p.tk={r:'drop',dl:1,x:S.store.x+(S.pw.indexOf(p)-2)*10,y:S.store.y}}
 function pick(p,r){const ix=S.pw.indexOf(p),hz=S.hs[ix];if(hz&&hz.w>=1){const ty=clamp(Math.floor(p.y/T),0,MH-1);return{r:'water',hz,x:(RX(ty)-.5)*T,y:(ty+.5)*T}}
@@ -354,7 +354,7 @@ function pawnTick(p,dtg,i){const mt=mnt(i);p.ft=mt?'p':'h';p.wt=mt?.0006:.00035;
  if(k.st==='fhay'){const n=Math.min(6,Math.floor(S.hay)),t=S.cw.filter(c=>c.h>=2&&!c.pen).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];if(n<1||!t){rel(p);return}S.hay-=n;p.cy={k:'hay',n};p.tk={r:'herd',st:'feed',c:t,x:t.x,y:t.y};return}
  if(k.st==='feed'){const n=p.cy?p.cy.n:0,nr=S.cw.filter(c=>c.h>=2&&!c.pen&&Math.hypot(c.x-p.x,c.y-p.y)<120).slice(0,n*6);nr.forEach(c=>{c.h=0});S.hay+=Math.max(0,n-Math.ceil(nr.length*.3));p.cy=null;rel(p);return}
  p.wk+=dtg;
- if(r==='water'){if(p.wk>=3){k.hz.w=0;rel(p)}}else if(r==='build'){const b=k.b;if(b.done){p.tk=null;return}const f=S.wx==='rain'?.6:S.wx==='snow'?.5:1;b.prog=Math.min(1,b.prog+dtg/DS/BD[b.k].days*2*f);p.wk=.01;p.hm=(p.hm||0)+dtg;if(p.hm>=.72){sfxHammer();p.hm=0;}if(b.prog>=1){b.done=true;if(b.k==='corral'||b.k==='field')for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++){M[y][x]=4;G[y][x]=0}else if(b.k==='ford'||b.k==='bridge')for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)M[y][x]=b.k==='ford'?5:6;msg(`Hotovo: ${BD[b.k].n}.`);p.tk=null}}
+ if(r==='water'){if(p.wk>=3){k.hz.w=0;rel(p)}}else if(r==='build'){const b=k.b;if(b.done){p.tk=null;return}const f=S.wx==='rain'?.6:S.wx==='snow'?.5:1;b.prog=Math.min(1,b.prog+dtg/DS/BD[b.k].days*2*f);p.wk=.01;p.hm=(p.hm||0)+dtg;if(p.hm>=.48){sfxHammer();p.hm=0;}if(b.prog>=1){b.done=true;if(b.k==='corral'||b.k==='field')for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++){M[y][x]=4;G[y][x]=0}else if(b.k==='ford'||b.k==='bridge')for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)M[y][x]=b.k==='ford'?5:6;msg(`Hotovo: ${BD[b.k].n}.`);p.tk=null}}
  else if(r==='wood'&&p.wk>=2.5){M[k.ty][k.tx]=0;G[k.ty][k.tx]=.35;sfxChop();carry(p,'wood',3)}
  else if(r==='hay'&&p.wk>=1.8){G[k.ty][k.tx]=Math.max(0,G[k.ty][k.tx]-.5);carry(p,'hay',2)}
  else if(r==='farm'){const b=k.b;if(!b.sown&&p.wk>=3){b.sown=true;b.cr=.01;rel(p)}else if(b.sown&&b.cr>=1&&p.wk>=4){const n=Math.round(b.w*b.h*1.4*(S.up.plow?1.35:1)*(1+UPB()*((b.lv||1)-1)));b.sown=false;b.cr=0;carry(p,'grain',n)}}
@@ -548,7 +548,7 @@ function initUi(){cfBind();selBind();[['t_ppl','Lidé'],['t_bld','Stavby'],['t_s
 // Adaptivní filmová westernová hudba – originální procedurální motivy přes Web Audio.
 let musicCtx=null,musicTimer=null,musicOn=false,musicStep=0,musicNext=0,musicMaster=null,musicMode='day',musicGains={};
 const musicScales={
- day:[57,60,64,69,64,60,57,55,60,64,67,71,67,64,60,55],
+ day:[57,60,64,67,69,67,64,60,57,60,64,67,72,69,67,64],
  night:[57,60,64,67,64,60,57,55,60,64,67,72,67,64,60,55],
  raid:[69,70,76,79,76,70,69,64,67,68,74,79,74,68,67,62]
 };
@@ -571,7 +571,11 @@ function sfxNoise(dur,level,filter=1200){
 }
 function sfxChop(){sfxNoise(.11,.22,1800);sfxTone(105,.09,'triangle',.17,-65);setTimeout(()=>sfxNoise(.07,.1,900),85)}
 function sfxPlace(){sfxTone(115,.16,'triangle',.18,-60);sfxNoise(.09,.08,700)}
-function sfxHammer(){sfxNoise(.055,.085,2400);sfxTone(175,.08,'triangle',.075,-90)}
+function sfxHammer(){sfxNoise(.075,.13,1900);sfxTone(145,.1,'triangle',.12,-75)}
+function sfxHoof(){sfxNoise(.055,.105,850);sfxTone(105,.065,'triangle',.095,-48)}
+function sfxRain(){sfxNoise(.12,.025,1500);if(Math.random()<.45)sfxNoise(.07,.018,2300)}
+function sfxWind(){sfxNoise(.62,.025,520);sfxTone(78,.55,'sine',.012,-24)}
+function sfxThunder(){sfxNoise(1.35,.055,260);sfxTone(48,1.1,'sine',.045,-18)}
 const cowAudio=new Audio('https://www.orangefreesounds.com/wp-content/uploads/2014/08/Cow-moo.mp3');cowAudio.preload='none';cowAudio.volume=.32;
 function sfxCow(){if(!sfxReady)return;try{cowAudio.currentTime=0;const p=cowAudio.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function sfxHorse(){sfxTone(520,.22,'sawtooth',.035,360);setTimeout(()=>sfxTone(760,.3,'sawtooth',.03,-420),180);setTimeout(()=>sfxTone(420,.25,'triangle',.025,-160),390)}
@@ -579,6 +583,11 @@ function sfxAmbient(){
  if(!sfxReady)return;
  if(S.cw.length&&Math.random()<.012)sfxCow();
  if(S.hs.length&&Math.random()<.0012)sfxHorse();
+ // Počasí má jemné retro/8bitové zvukové vrstvy, které nepřebíjejí hudbu.
+ if((S.wx==='rain'||S.wx==='storm')&&Math.random()<(S.wx==='storm'?.34:.2))sfxRain();
+ if((S.wx==='cloud'||S.wx==='rain'||S.wx==='storm'||S.wx==='blizzard')&&Math.random()<(S.wx==='storm'?.24:S.wx==='blizzard'?.28:.12))sfxWind();
+ if(S.wx==='storm'&&Math.random()<.012)sfxThunder();
+ if(S.wx==='clear'&&Math.random()<.012)sfxWind();
 }
 function musicTone(midi,when,duration,wave,level,mode,detune=0){
  if(!musicCtx||!musicGains[mode])return;
