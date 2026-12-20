@@ -580,7 +580,17 @@ function sfxChop(){sfxNoise(.11,.22,1800);sfxTone(105,.09,'triangle',.17,-65);se
 function sfxPlace(){sfxTone(115,.16,'triangle',.18,-60);sfxNoise(.09,.08,700)}
 function sfxHammer(){sfxNoise(.075,.13,1900);sfxTone(145,.1,'triangle',.12,-75)}
 function sfxHoof(){sfxNoise(.055,.105,850);sfxTone(105,.065,'triangle',.095,-48)}
-function sfxRain(){sfxNoise(.42,.055,2100);sfxNoise(.28,.025,4200);if(Math.random()<.8)sfxNoise(.18,.025,3200)}
+function sfxRain(){
+ if(!musicCtx||!sfxReady)return;
+ // Jemné souvislé šumění deště bez ostrých praskavých úderů.
+ const dur=1.35,t=musicCtx.currentTime,n=Math.floor(musicCtx.sampleRate*dur);
+ const b=musicCtx.createBuffer(1,n,musicCtx.sampleRate),d=b.getChannelData(0);
+ for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(.72+Math.random()*.28);
+ const src=musicCtx.createBufferSource(),low=musicCtx.createBiquadFilter(),high=musicCtx.createBiquadFilter(),g=musicCtx.createGain();
+ low.type='lowpass';low.frequency.value=1700;high.type='highpass';high.frequency.value=320;
+ g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.012,t+.22);g.gain.setValueAtTime(.012,t+.82);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ src.buffer=b;src.connect(high);high.connect(low);low.connect(g);g.connect(sfxBus||musicCtx.destination);src.start(t);src.stop(t+dur);
+}
 function sfxWind(){sfxNoise(1.05,.05,700);sfxTone(78,.95,'sine',.022,-24)}
 function sfxThunder(){sfxNoise(1.35,.055,260);sfxTone(48,1.1,'sine',.045,-18)}
 function sfxGun(){sfxNoise(.19,.22,2600);sfxTone(115,.16,'square',.16,-70);setTimeout(()=>sfxNoise(.12,.07,850),95)}
