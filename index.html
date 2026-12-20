@@ -544,7 +544,7 @@ function initUi(){cfBind();selBind();[['t_ppl','Lidé'],['t_bld','Stavby'],['t_s
  $('bLoadA').onclick=()=>{if(!loadG(AK))msg('Automatické uložení nenalezeno.')};
  $('bNew').onclick=()=>{ovShow(diffBtns('Nová hra (neuložený postup se ztratí)')+contBtns()+'<button id="cn">Zpět</button>');$('cn').onclick=()=>{$('ov').className='h'}};
  $('bFull').onclick=()=>{try{const d=document.documentElement,r=document.fullscreenElement?document.exitFullscreen():d.requestFullscreen();if(r&&r.catch)r.catch(()=>msg('Celou obrazovku toto zařízení nepovolilo.'))}catch(e){msg('Celou obrazovku toto zařízení nepovolilo.')}};
- $('bMusic').onclick=()=>setMusic(!musicOn);$('musicVol').oninput=()=>{if(musicMaster)musicMaster.gain.setTargetAtTime(Number($('musicVol').value)/100*.85,musicCtx.currentTime,.04)};
+ $('bMusic').onclick=()=>setMusic(!musicOn);$('musicVol').oninput=()=>{if(musicMaster)musicMaster.gain.setTargetAtTime(Number($('musicVol').value)/100*.30,musicCtx.currentTime,.04)};
  // Automatický pokus o spuštění; Safari zvuk odemkne při první interakci uživatele.
  $('bMusic').textContent=musicOn?'♫ Vypnout hudbu':'♫ Zapnout hudbu';
  const unlockAudio=()=>{if(musicOn&&musicCtx&&musicCtx.state==='suspended')musicCtx.resume().catch(()=>{});};
@@ -644,7 +644,7 @@ function setMusic(on){
   try{
    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
    if(!musicCtx){
-    musicCtx=new AC();musicMaster=musicCtx.createGain();musicMaster.gain.value=((Number($('musicVol').value)||35)/100)*.85;musicMaster.connect(musicCtx.destination);sfxBus=musicCtx.createGain();sfxBus.gain.value=1;sfxBus.connect(musicCtx.destination);
+    musicCtx=new AC();musicMaster=musicCtx.createGain();musicMaster.gain.value=((Number($('musicVol').value)||35)/100)*.30;musicMaster.connect(musicCtx.destination);sfxBus=musicCtx.createGain();sfxBus.gain.value=1;sfxBus.connect(musicCtx.destination);
     ['day','night','raid'].forEach(k=>{const g=musicCtx.createGain();g.gain.value=k==='day'?1:0;g.connect(musicMaster);musicGains[k]=g});
    }
    musicCtx.resume();sfxReady=true;musicOn=true;musicMode=currentMusicMode();musicNext=musicCtx.currentTime+.08;musicStep=0;
