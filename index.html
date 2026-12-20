@@ -354,7 +354,7 @@ function pawnTick(p,dtg,i){const mt=mnt(i);p.ft=mt?'p':'h';p.wt=mt?.0006:.00035;
  if(k.st==='fhay'){const n=Math.min(6,Math.floor(S.hay)),t=S.cw.filter(c=>c.h>=2&&!c.pen).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];if(n<1||!t){rel(p);return}S.hay-=n;p.cy={k:'hay',n};p.tk={r:'herd',st:'feed',c:t,x:t.x,y:t.y};return}
  if(k.st==='feed'){const n=p.cy?p.cy.n:0,nr=S.cw.filter(c=>c.h>=2&&!c.pen&&Math.hypot(c.x-p.x,c.y-p.y)<120).slice(0,n*6);nr.forEach(c=>{c.h=0});S.hay+=Math.max(0,n-Math.ceil(nr.length*.3));p.cy=null;rel(p);return}
  p.wk+=dtg;
- if(r==='water'){if(p.wk>=3){k.hz.w=0;rel(p)}}else if(r==='build'){const b=k.b;if(b.done){p.tk=null;return}const f=S.wx==='rain'?.6:S.wx==='snow'?.5:1;b.prog=Math.min(1,b.prog+dtg/DS/BD[b.k].days*2*f);p.wk=.01;if(b.prog>=1){b.done=true;if(b.k==='corral'||b.k==='field')for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++){M[y][x]=4;G[y][x]=0}else if(b.k==='ford'||b.k==='bridge')for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)M[y][x]=b.k==='ford'?5:6;msg(`Hotovo: ${BD[b.k].n}.`);p.tk=null}}
+ if(r==='water'){if(p.wk>=3){k.hz.w=0;rel(p)}}else if(r==='build'){const b=k.b;if(b.done){p.tk=null;return}const f=S.wx==='rain'?.6:S.wx==='snow'?.5:1;b.prog=Math.min(1,b.prog+dtg/DS/BD[b.k].days*2*f);p.wk=.01;p.hm=(p.hm||0)+dtg;if(p.hm>=.72){sfxHammer();p.hm=0;}if(b.prog>=1){b.done=true;if(b.k==='corral'||b.k==='field')for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++){M[y][x]=4;G[y][x]=0}else if(b.k==='ford'||b.k==='bridge')for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)M[y][x]=b.k==='ford'?5:6;msg(`Hotovo: ${BD[b.k].n}.`);p.tk=null}}
  else if(r==='wood'&&p.wk>=2.5){M[k.ty][k.tx]=0;G[k.ty][k.tx]=.35;sfxChop();carry(p,'wood',3)}
  else if(r==='hay'&&p.wk>=1.8){G[k.ty][k.tx]=Math.max(0,G[k.ty][k.tx]-.5);carry(p,'hay',2)}
  else if(r==='farm'){const b=k.b;if(!b.sown&&p.wk>=3){b.sown=true;b.cr=.01;rel(p)}else if(b.sown&&b.cr>=1&&p.wk>=4){const n=Math.round(b.w*b.h*1.4*(S.up.plow?1.35:1)*(1+UPB()*((b.lv||1)-1)));b.sown=false;b.cr=0;carry(p,'grain',n)}}
@@ -548,7 +548,7 @@ function initUi(){cfBind();selBind();[['t_ppl','Lidé'],['t_bld','Stavby'],['t_s
 // Adaptivní filmová westernová hudba – originální procedurální motivy přes Web Audio.
 let musicCtx=null,musicTimer=null,musicOn=false,musicStep=0,musicNext=0,musicMaster=null,musicMode='day',musicGains={};
 const musicScales={
- day:[69,72,76,79,76,72,69,64,67,71,74,79,74,71,67,62],
+ day:[57,60,64,69,64,60,57,55,60,64,67,71,67,64,60,55],
  night:[57,60,64,67,64,60,57,55,60,64,67,72,67,64,60,55],
  raid:[69,70,76,79,76,70,69,64,67,68,74,79,74,68,67,62]
 };
@@ -572,13 +572,13 @@ function sfxNoise(dur,level,filter=1200){
 function sfxChop(){sfxNoise(.11,.22,1800);sfxTone(105,.09,'triangle',.17,-65);setTimeout(()=>sfxNoise(.07,.1,900),85)}
 function sfxPlace(){sfxTone(115,.16,'triangle',.18,-60);sfxNoise(.09,.08,700)}
 function sfxHammer(){sfxNoise(.055,.085,2400);sfxTone(175,.08,'triangle',.075,-90)}
-function sfxCow(){sfxTone(105,.48,'sawtooth',.055,-35);setTimeout(()=>sfxTone(82,.55,'sawtooth',.045,-28),180)}
+const cowAudio=new Audio('https://www.orangefreesounds.com/wp-content/uploads/2014/08/Cow-moo.mp3');cowAudio.preload='none';cowAudio.volume=.32;
+function sfxCow(){if(!sfxReady)return;try{cowAudio.currentTime=0;const p=cowAudio.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function sfxHorse(){sfxTone(520,.22,'sawtooth',.035,360);setTimeout(()=>sfxTone(760,.3,'sawtooth',.03,-420),180);setTimeout(()=>sfxTone(420,.25,'triangle',.025,-160),390)}
 function sfxAmbient(){
- if(!sfxReady||!musicOn)return;
- if(S.cw.length&&Math.random()<.0035)sfxCow();
+ if(!sfxReady)return;
+ if(S.cw.length&&Math.random()<.012)sfxCow();
  if(S.hs.length&&Math.random()<.0012)sfxHorse();
- if(S.bl.some(b=>!b.done&&b.prog>0)&&Math.random()<.075)sfxHammer();
 }
 function musicTone(midi,when,duration,wave,level,mode,detune=0){
  if(!musicCtx||!musicGains[mode])return;
@@ -611,14 +611,10 @@ function musicTick(){
  while(musicNext<now+.22){
   const step=musicStep%16,bar=Math.floor(musicStep/16)%4,when=musicNext,scale=musicScales[mode];
   const note=scale[step];
-  if(mode==='day'){
-   if(step%2===0)musicPluck(note,when,mode,.095);
-   if(step%4===0){const roots=[45,43,40,43],root=roots[bar];musicTone(root,when,1.8,'sine',.13,mode);musicTone(root+7,when+.48,.55,'triangle',.035,mode)}
-   if(step%8===4)musicTone(note-12,when,.9,'triangle',.045,mode);
-  }else if(mode==='night'){
-   const chords=[[45,52,57],[43,50,55],[40,47,52],[43,50,55]],ch=chords[bar];
-   if(step%4===0){ch.forEach((v,i)=>musicTone(v,when,3.2,'triangle',.045-i*.006,mode,i*4));musicTone(note,when,1.5,'sine',.055,mode)}
-   if(step%8===4)musicTone(note+12,when,1.1,'triangle',.035,mode);
+  if(mode==='day'||mode==='night'){
+   const chords=mode==='day'?[[45,52,57,61],[43,50,55,59],[40,47,52,56],[43,50,55,59]]:[[45,52,57],[43,50,55],[40,47,52],[43,50,55]],ch=chords[bar];
+   if(step%4===0){ch.forEach((v,i)=>musicTone(v,when,3.2,'triangle',mode==='day'?.044-i*.005:.045-i*.006,mode,i*3));musicTone(note,when,1.5,'sine',mode==='day'?.052:.055,mode)}
+   if(step%8===4)musicTone(note+(mode==='day'?12:12),when,1.1,'triangle',mode==='day'?.038:.035,mode);
   }else{
    if(step%2===0){musicTone(note,when,.24,'sawtooth',.075,mode);musicTone(note+12,when,.19,'triangle',.025,mode)}
    if(step%4===0){const roots=[45,46,41,43],root=roots[bar];musicTone(root,when,.48,'sawtooth',.13,mode);musicNoise(when,.12,.045,mode)}
